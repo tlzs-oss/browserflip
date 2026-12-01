@@ -19,63 +19,76 @@
       <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
       <TextBlock Text="{Binding CurrentDefaultText}" TextWrapping="Wrap" Opacity="0.85" />
       <TextBlock Text="{Binding MechanismDescription}" FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
-      <Separator Margin="0,8" />
+      <Separator Margin="0,6" />
     </StackPanel>
 
     <!-- Footer: settings that are persisted to disk. -->
-    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+    <!-- Kept compact so that six browsers - a common Windows install - fit above it without
+         scrolling at the default size (WIN-D03). Below that height the list scrolls. -->
+    <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,8,0,0">
       <Separator />
       <StackPanel Orientation="Horizontal" Spacing="8">
         <TextBlock Text="{Binding LabelLanguage}" VerticalAlignment="Center" />
-        <ComboBox x:Name="LanguageBox" Width="130" ItemsSource="{Binding Languages}"
-                  SelectedItem="{Binding Language}" />
+        <ComboBox x:Name="LanguageBox" Width="150" ItemsSource="{Binding LanguageChoices}"
+                  SelectedItem="{Binding SelectedLanguage}" DisplayMemberBinding="{Binding Display}" />
         <Button x:Name="RefreshButton" Content="{Binding LabelRefresh}" />
+        <!-- The main window's own way into the settings window. The status-area menu used to be
+             the only one, which is why the settings screen was twice reported as not found. -->
+        <Button x:Name="SettingsButton" Content="{Binding LabelSettings}" />
       </StackPanel>
+      <!-- Disabled, with the reason as the tooltip, where the platform cannot honour it. -->
       <StackPanel Orientation="Horizontal" Spacing="16">
-        <CheckBox Content="{Binding LabelTopmost}" IsChecked="{Binding Topmost}" />
-        <CheckBox Content="{Binding LabelShowToolbar}" IsChecked="{Binding ShowFloatingToolbar}" />
+        <CheckBox Content="{Binding LabelTopmost}" IsChecked="{Binding Topmost}"
+                  IsEnabled="{Binding CanUseTopmost}"
+                  ToolTip.Tip="{Binding TopmostUnavailableReason}" />
+        <CheckBox Content="{Binding LabelShowToolbar}" IsChecked="{Binding ShowFloatingToolbar}"
+                  IsEnabled="{Binding CanUseFloatingToolbar}"
+                  ToolTip.Tip="{Binding ToolbarUnavailableReason}" />
       </StackPanel>
+      <!-- One line for both diagnostics; they used to take two. -->
       <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap">
         <Run Text="{Binding LabelSettingsFile}" />
         <Run Text=": " />
         <Run Text="{Binding SettingsLocation}" />
-      </TextBlock>
-      <TextBlock FontSize="11" Opacity="0.6">
-        <Run Text="launch #" />
+        <Run Text="  ·  launch #" />
         <Run Text="{Binding LaunchCount}" />
       </TextBlock>
-      <TextBlock Text="{Binding StatusMessage}" FontSize="12" TextWrapping="Wrap" Foreground="#0a7" />
+      <!-- Takes no space until there is something to say. -->
+      <TextBlock Text="{Binding StatusMessage}" FontSize="12" TextWrapping="Wrap" Foreground="#0a7"
+                 IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </StackPanel>
 
     <!-- The browser list fills whatever height is left between the header and the footer. -->
     <Grid RowDefinitions="Auto,Auto,*">
-      <TextBlock Grid.Row="0" Text="{Binding LabelBrowsers}" FontWeight="SemiBold" Margin="0,0,0,6" />
+      <TextBlock Grid.Row="0" Text="{Binding LabelBrowsers}" FontWeight="SemiBold" Margin="0,0,0,4" />
       <TextBlock Grid.Row="1" Text="{Binding LabelEmpty}" Opacity="0.6"
                  IsVisible="{Binding !Browsers.Count}" />
       <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
         <ItemsControl x:Name="BrowserList" ItemsSource="{Binding Browsers}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:BrowserItemViewModel">
-              <Border Margin="0,0,0,6" Padding="10" CornerRadius="8" BorderThickness="1"
+              <!-- Row height is set by the two text lines, not by padding: six rows have to
+                   fit at the default window size (WIN-D03). -->
+              <Border Margin="0,0,0,4" Padding="10,5" CornerRadius="8" BorderThickness="1"
                       BorderBrush="#30808080">
-                <Grid ColumnDefinitions="40,*,Auto">
-                  <Image Grid.Column="0" Width="32" Height="32" VerticalAlignment="Center"
+                <Grid ColumnDefinitions="36,*,Auto">
+                  <Image Grid.Column="0" Width="28" Height="28" VerticalAlignment="Center"
                          Source="{Binding IconPng, Converter={StaticResource PngToBitmap}}" />
                   <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
                       <Border IsVisible="{Binding IsDefault}" Background="#0a7" CornerRadius="4"
                               Padding="5,1" VerticalAlignment="Center">
-                        <TextBlock Text="default" FontSize="10" Foreground="White" />
+                        <TextBlock Text="{Binding DefaultBadgeLabel}" FontSize="10" Foreground="White" />
                       </Border>
                       <Border IsVisible="{Binding IsPartialDefault}" Background="#d80" CornerRadius="4"
                               Padding="5,1" VerticalAlignment="Center">
-                        <TextBlock Text="partial" FontSize="10" Foreground="White" />
+                        <TextBlock Text="{Binding PartialBadgeLabel}" FontSize="10" Foreground="White" />
                       </Border>
                     </StackPanel>
                     <TextBlock Text="{Binding Identifier}" FontSize="11" Opacity="0.6" />
                   </StackPanel>
-                  <Button Grid.Column="2" VerticalAlignment="Center" Content="Set as default"
+                  <Button Grid.Column="2" VerticalAlignment="Center" Content="{Binding SetDefaultLabel}"
                           IsEnabled="{Binding CanSetDefault}"
                           Click="OnSetDefaultClick" />
                 </Grid>
