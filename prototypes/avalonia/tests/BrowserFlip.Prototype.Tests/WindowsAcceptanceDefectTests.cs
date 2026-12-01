@@ -150,6 +150,47 @@ public class WindowsAcceptanceDefectTests
         }
     }
 
+    [Fact]
+    public async Task Every_main_window_text_follows_a_runtime_language_change()
+    {
+        try
+        {
+            var model = SixBrowserModel();
+            model.Language = "ja";
+            await model.SetDefaultAsync(
+                model.Browsers.Single(b => b.DisplayName == "Mozilla Firefox"), TestContext.Current.CancellationToken);
+            Assert.False(string.IsNullOrEmpty(model.StatusMessage));
+            var japanese = model.MechanismDescription;
+            var raised = new List<string?>();
+            model.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+            model.Language = "zh-CN";
+
+            // Computed texts are always current; the binding only re-reads them when told, so
+            // every localized property MainWindow.axaml binds must be re-raised. The Owner saw a
+            // stale binding (MechanismDescription), not a stale property.
+            Assert.NotEqual(japanese, model.MechanismDescription);
+            string[] bound =
+            [
+                nameof(MainViewModel.Title), nameof(MainViewModel.CurrentDefaultText),
+                nameof(MainViewModel.MechanismDescription), nameof(MainViewModel.LabelBrowsers),
+                nameof(MainViewModel.LabelEmpty), nameof(MainViewModel.LabelLanguage),
+                nameof(MainViewModel.LabelRefresh), nameof(MainViewModel.LabelSettings),
+                nameof(MainViewModel.LabelTopmost), nameof(MainViewModel.LabelShowToolbar),
+                nameof(MainViewModel.LabelSettingsFile),
+            ];
+            Assert.Empty(bound.Except(raised));
+
+            // The status line is stored text in the language it was written in: it is cleared,
+            // not left behind in Japanese.
+            Assert.Equal(string.Empty, model.StatusMessage);
+        }
+        finally
+        {
+            Strings.UseLanguage(null);
+        }
+    }
+
     [AvaloniaFact]
     public void Many_browsers_still_scroll_rather_than_grow_the_window()
     {

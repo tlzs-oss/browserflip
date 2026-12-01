@@ -80,7 +80,9 @@ public partial class App : Application
         // be done at all was wrong.
         //
         // Not off macOS: Windows and Linux have no application-level native menu, and an
-        // Application-attached NativeMenu there is read by nothing. Theirs is built below.
+        // Application-attached NativeMenu there is read by nothing. Theirs is built below - and,
+        // attached to the Application as it is, it is not displayed either: no window hosts a
+        // NativeMenuBar (measured on Windows, 2026-12-01; GAP-18).
         if (OperatingSystem.IsMacOS())
         {
             _macApplicationMenu = Menus.MacApplicationMenu.Create(
@@ -190,8 +192,9 @@ public partial class App : Application
 
     /// <summary>
     /// Builds the application menu. On macOS Avalonia puts this in the system menu bar at the
-    /// top of the screen, which is where a Mac user expects it; on Windows and Linux the same
-    /// definition becomes the window's own menu. The structure mirrors the WPF product's.
+    /// top of the screen, which is where a Mac user expects it. On Windows and Linux it was meant
+    /// to become the window's own menu, but no window hosts a NativeMenuBar, so it is not shown
+    /// there (measured on Windows; GAP-18). The structure mirrors the WPF product's.
     /// </summary>
     private void CreateApplicationMenu(IClassicDesktopStyleApplicationLifetime desktop)
     {

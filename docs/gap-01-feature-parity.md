@@ -9,7 +9,7 @@
 > **Windows 実機での追記(2026-12-01、Windows CC)**
 >
 > - 本書はソース読解による調査で、上位の主張(GAP-17 `ShutdownMode` 未設定、GAP-20 `TrayIcon.Clicked` 未購読、GAP-47 単一インスタンス無し)は Windows CC がコードで再確認した。
-> - **GAP-18(Windows のメニュー バー)**:Windows 実機の修正前後のメイン ウィンドウ画面キャプチャ(225 %)のいずれにも `ファイル` / `表示` / `設定` のメニュー バーは写っていない。一方、Owner の受入チェックリスト C3「ウィンドウ メニューの `設定…` から開く」の回答は OK である。**コード・画面キャプチャと Owner 回答が食い違うため、Owner に再確認を依頼している。** 結論が出るまで GAP-18 は `NOT_VERIFIED` のままとする。
+> - **GAP-18(Windows のメニュー バー)**:Windows 実機で UI Automation と Win32 `GetMenu` により、メイン ウィンドウにメニュー バーが**無い**ことを実測した(要素 0)。画面キャプチャも同じ。Owner の回答(C3 / 修正後確認)は OK であり、この不整合は [r3-r4-outcome.md §11.5](r3-r4-outcome.md) に記録した。Windows については**未実装(NOT_IMPLEMENTED)と実測で確定**、Linux は未実測。
 > - WIN-D01〜D03(アイコン、通知領域アイコン、一覧の高さ)は本調査と並行して修正済み(PR #13、[r3-r4-outcome.md §11](r3-r4-outcome.md))。表中で「修正中」とある記述はその時点のもの。
 > - 本書の計画・優先度はすべて **R5 以降の候補**であり、Owner 承認前に正式な Roadmap を変更しない。
 
@@ -77,7 +77,7 @@
 | GAP-15 | クラシック表示の「表示オプション」折りたたみ(テーマ・バーのサイズ・向き) | `MainWindow.xaml:305-344` | absent | × / × / × | 画面内の表示オプション | なし | Logic | GAP-14 と一緒に判断 | P3 | later | NOT_IMPLEMENTED |
 | GAP-16 | ウィンドウ位置・サイズの保存と復元(作業領域内、言語別の幅 BF-07、内容に合わせた高さ、ビュー別サイズ) | `DesktopCoordinator.cs:1044-1183 RestoreMainBounds/SaveMainBounds`、`:1217-1318`、`UserSettings.cs:95-118`(MainBounds 物理 px+MainScale、MainWidthByUser、ViewSizes) | absent(`MainWindow.axaml:7-8` 固定 560×620・`CenterScreen`。保存項目なし) | × / × / × | 毎回中央・固定サイズで開く | Wayland(ネイティブ)はクライアントが位置を決められない(サイズは可) | Logic(`DockLayout.FitInside` 等の純粋関数) | `IWindowPlacement` 相当の境界を UI 層に設け、Win/mac/X11 で位置、Wayland はサイズのみ | P1 | R5 | NOT_IMPLEMENTED |
 | GAP-17 | ×で終了せず通知領域に常駐(BF-04)/トレイ モード/最小化 | `DesktopCoordinator.cs:357-389 OnMainClosing/HideToTray`、`MainWindow.xaml:71`(トレイ モード)、`ShellViewModel.cs:116` | absent。`ShutdownMode` 未設定(grep 0 件)=Avalonia 既定の `OnLastWindowClose`。トレイの「表示」は閉じた `MainWindow` に `Show()` するだけ(`App.axaml.cs:451-460`) | × / × / × | メイン ウィンドウを閉じるとアプリが終了しうる(ツールバーが残っていれば継続)。閉じた後にトレイから再表示できるかは**未検証**(閉じたウィンドウの再表示は Avalonia では例外になる可能性) | macOS は「最後のウィンドウを閉じても常駐」が慣習で Dock から再表示する流儀(§8) | Logic | `ShutdownMode=OnExplicitShutdown`+`Closing` をキャンセルして Hide、の WPF と同じ設計に | P0 | R5 | NOT_IMPLEMENTED |
-| GAP-18 | メニュー バー(ファイル/表示/設定/ヘルプ) | `MainWindow.xaml:44-81`(再読み込み F5・終了、5 ビュー・ツールバー・トレイ モード、環境設定・ツールバー設定、About) | Win/Linux: `App.axaml.cs:192-215` が 3 項目(再読み込み/ツールバー切替/設定)を **`NativeMenu.SetMenu(this, …)`=Application に**取り付け。`MainWindow.axaml` に `NativeMenuBar` は無い。同ファイル `:81-82` のコメント自身が「Windows/Linux では Application 取り付けのメニューは誰も読まない」と書いている。mac: `Menus/MacApplicationMenu.cs`(About・設定 ⌘,・標準項目)は E2E 確認済み(`r3-r4-outcome.md §6`) | ? / ◯(別形態)/ ? | Win/Linux では**メニューが画面に出ていない疑い**(docs `windows-handover.md:93,174` は「ウィンドウ メニューがある」と主張)。出ていても項目は 3 つのみ(終了・ビュー・About・トレイ モード無し) | mac は画面上部のアプリケーション メニューが正しい形 | Logic(メニュー定義) | Win/Linux は `NativeMenuBar` を MainWindow に置くか通常の `Menu` を使う。実機で表示確認 | P0(確認)/P1(項目) | R5 | NOT_VERIFIED |
+| GAP-18 | メニュー バー(ファイル/表示/設定/ヘルプ) | `MainWindow.xaml:44-81`(再読み込み F5・終了、5 ビュー・ツールバー・トレイ モード、環境設定・ツールバー設定、About) | Win/Linux: `App.axaml.cs:192-215` が 3 項目(再読み込み/ツールバー切替/設定)を **`NativeMenu.SetMenu(this, …)`=Application に**取り付け。`MainWindow.axaml` に `NativeMenuBar` は無い。同ファイル `:81-82` のコメント自身が「Windows/Linux では Application 取り付けのメニューは誰も読まない」と書いている。mac: `Menus/MacApplicationMenu.cs`(About・設定 ⌘,・標準項目)は E2E 確認済み(`r3-r4-outcome.md §6`) | ? / ◯(別形態)/ ? | Win/Linux では**メニューが画面に出ていない疑い**(docs `windows-handover.md:93,174` は「ウィンドウ メニューがある」と主張)。出ていても項目は 3 つのみ(終了・ビュー・About・トレイ モード無し) | mac は画面上部のアプリケーション メニューが正しい形 | Logic(メニュー定義) | Win/Linux は `NativeMenuBar` を MainWindow に置くか通常の `Menu` を使う。実機で表示確認 | P0(確認)/P1(項目) | R5 | NOT_IMPLEMENTED(Windows 実測:メニューは構築されるが表示されない。Linux は未実測) |
 
 ### 2.3 通知領域(トレイ)/メニューバー アイコン
 
@@ -194,8 +194,8 @@
 | GAP-27 | ツールバーのブラウザー ボタンで切替 | ツールバーの存在意義そのもの |
 | GAP-04 / GAP-05 | 変更追跡の完全版と復帰時の再確認 | 「切り替わったか」の表示が WPF より不正確 |
 | GAP-44 | 設定項目の不足と全消去型の破損処理 | 他の機能を移植する受け皿 |
-| GAP-18 | Windows/Linux のメニュー バー(表示されていない疑い) | 導線の欠落(要実機確認) |
-| GAP-62〜64 | WIN-D01/02/03 | 別途修正中 |
+| GAP-18 | Windows/Linux のメニュー バー(Windows で表示されないことを実測。Linux 未実測) | 導線の欠落。Windows の設定導線はボタンと通知領域の 2 経路 |
+| GAP-62〜64 | WIN-D01/02/03 | 修正済み・Owner 受入済み(r3-r4-outcome.md §11) |
 
 ### 3.2 機能パリティに必要(P1)
 
@@ -377,7 +377,7 @@ GAP-15、GAP-22、GAP-26、GAP-32〜35、GAP-37、GAP-39、GAP-41〜43、GAP-46�
 
 ## 9. 検証できなかった事項
 
-1. **Windows/Linux のメニュー バーが実際に表示されるか(GAP-18)。** コードは `NativeMenu.SetMenu(this, …)` で **Application** に取り付けており(`App.axaml.cs:218`)、`MainWindow.axaml` に `NativeMenuBar` は無い。同ファイル `:81-82` のコメントも「Windows/Linux では Application 取り付けのメニューは誰も読まない」としている。一方 `docs/windows-handover.md:93,174` と `prototypes/avalonia/README.md:205` は「Windows ではウィンドウ メニュー(ファイル/表示/設定)から到達できる」と記載している。**コードとドキュメントが食い違っており、実機確認が必要。** 表示されていない場合、Windows/Linux の設定導線はトレイと画面のボタンの 2 経路になる。
+1. **Windows/Linux のメニュー バーが実際に表示されるか(GAP-18)。** コードは `NativeMenu.SetMenu(this, …)` で **Application** に取り付けており(`App.axaml.cs:218`)、`MainWindow.axaml` に `NativeMenuBar` は無い。同ファイル `:81-82` のコメントも「Windows/Linux では Application 取り付けのメニューは誰も読まない」としている。一方 `docs/windows-handover.md:93,174` と `prototypes/avalonia/README.md:205` は「Windows ではウィンドウ メニュー(ファイル/表示/設定)から到達できる」と記載している。**コードとドキュメントが食い違っており、実機確認が必要。** 表示されていない場合、Windows/Linux の設定導線はトレイと画面のボタンの 2 経路になる。 **→ Windows は 2026-12-01 に実測で決着:表示されない(UI Automation・`GetMenu` とも 0)。Linux は未実測のまま。**
 2. **メイン ウィンドウを閉じた後の挙動(GAP-17)。** `ShutdownMode` 未設定(Avalonia 既定 `OnLastWindowClose`)で、ツールバーが一度でも生成されていれば非表示でもプロセスが残る可能性がある。その状態でトレイ「BrowserFlip」から閉じた `MainWindow` に `Show()` すると例外になる可能性がある(Avalonia は閉じたウィンドウの再表示を許さない)。**実行して確認していない。**
 3. **Avalonia の `TrayIcon` が Windows で Explorer 再起動(TaskbarCreated)・DPI 変更・Win+B のキーボード操作に対応するか(GAP-20/23)。** 本リポジトリ外(Avalonia 本体)の挙動のため未確認。
 4. **Windows でのタイトルバーのダーク化(GAP-58)、マニフェスト相当の設定(asInvoker、PerMonitorV2、longPath)(GAP-53)。** SDK 既定・Avalonia 本体に依存。

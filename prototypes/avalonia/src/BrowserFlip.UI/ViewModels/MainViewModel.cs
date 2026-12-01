@@ -170,6 +170,11 @@ public sealed class MainViewModel : ObservableObject
                 choice.NotifyLanguageChanged();
             }
 
+            // The status line is stored text, written once in the language of its moment, and it
+            // can be the very sentence the header shows. Left alone it stays in the old language
+            // after a switch (Windows acceptance: Japanese under a zh-CN UI), so it is cleared.
+            StatusMessage = string.Empty;
+
             // Rebuild the rows: their labels are read at construction, so a language change that
             // only raised the parent's properties would leave every button in the old language.
             Refresh();
@@ -499,6 +504,9 @@ public sealed class MainViewModel : ObservableObject
     {
         Raise(nameof(Title));
         Raise(nameof(CurrentDefaultText));
+        // The header's second line. Missing here, it stayed in the previous language after a
+        // runtime switch: a zh-CN window still read "Windows の設定が開きます。…" (Windows acceptance).
+        Raise(nameof(MechanismDescription));
         Raise(nameof(Status));
         Raise(nameof(LabelBrowsers));
         Raise(nameof(LabelRefresh));

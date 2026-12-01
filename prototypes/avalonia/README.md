@@ -202,7 +202,7 @@ BrowserFlip を終了    ⌘Q
 - **残りは Avalonia が追記する macOS 標準項目**で、生成・配線・ショートカットは Avalonia のものです。BrowserFlip は**ラベルだけ**を資源から書き換えます。`サービス` は実際に `NSApplication.servicesMenu` に登録されたサブメニューです。
 - **en / ja / zh-CN を実行中に切り替えても追随します。**
 - このメニューは `App.Initialize()` で `Application` に取り付けます。**`OnFrameworkInitializationCompleted` では遅すぎます** — Avalonia はその手前の `AfterSetup` でメニューを一度だけ書き出すためです。`ApplicationMenuAttachTests` がこれを守ります。
-- Windows / Linux にはアプリケーション レベルのネイティブ メニューがないため取り付けません。同じ項目はウィンドウ メニューとステータス エリア メニューから到達できます。
+- Windows / Linux 向けには同じ項目(再読み込み / ツールバー切替 / 設定)のメニューを組み立て、`Application` に取り付けています。**訂正(2026-12-01):** それを表示する `NativeMenuBar` がウィンドウに無いため、Windows では表示されません(Windows 実機で UI Automation・`GetMenu` により確認、`docs/r3-r4-outcome.md` §11.5、GAP-18)。Linux は未実測です。同じ操作へはメイン ウィンドウのボタンとステータス エリア メニューから到達できます。
 
 詳細は [../../docs/macos-menu-bar.md](../../docs/macos-menu-bar.md) の §9。
 
