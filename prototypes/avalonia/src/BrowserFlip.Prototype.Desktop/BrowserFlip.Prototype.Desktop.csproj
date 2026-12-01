@@ -25,6 +25,12 @@
     <ProjectReference Include="..\BrowserFlip.Platform.Linux\BrowserFlip.Platform.Linux.csproj" />
   </ItemGroup>
 
+  <!-- The EXE's embedded icon (Explorer, and the shell's fallback for the taskbar), the same
+       file the WPF product embeds. Windows only: macOS takes its icon from the .app's .icns. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+    <ApplicationIcon>..\..\..\..\assets\icon\browserflip.ico</ApplicationIcon>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
     <ProjectReference Include="..\BrowserFlip.Platform.Windows\BrowserFlip.Platform.Windows.csproj" />
   </ItemGroup>

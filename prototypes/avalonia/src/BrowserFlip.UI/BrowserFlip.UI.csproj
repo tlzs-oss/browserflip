@@ -40,6 +40,10 @@
   <!-- The product's own icon, so the tray item is not exported with an empty icon. -->
   <ItemGroup>
     <AvaloniaResource Include="..\..\..\..\assets\icon\png\browserflip-64.png" Link="Assets/trayicon.png" />
+    <!-- The shipping WPF product's own .ico (16-256 px, with pixel-fitted small sizes). Windows
+         picks the entry for the current DPI from it, so the notification area and the window
+         icons match the WPF product instead of a downscaled 64 px bitmap or Avalonia's logo. -->
+    <AvaloniaResource Include="..\..\..\..\assets\icon\browserflip.ico" Link="Assets/browserflip.ico" />
   </ItemGroup>
 
   <ItemGroup>

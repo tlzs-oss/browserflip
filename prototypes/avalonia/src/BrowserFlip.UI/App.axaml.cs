@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using BrowserFlip.UI.Diagnostics;
 using BrowserFlip.UI.Localization;
@@ -95,6 +96,9 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // Before any window exists, so the first one already carries the product icon.
+            ApplyWindowsProductIcon();
+
             // The window is created BEFORE the view model on purpose. The Linux capability
             // model asks the live window which Avalonia backend implemented it - X11 or Wayland
             // - instead of guessing from XDG_SESSION_TYPE, and that answer only exists once a
@@ -432,12 +436,59 @@ public partial class App : Application
             TimeSpan.FromSeconds(2.5));
     }
 
-    /// <summary>The tray icon bitmap, or <c>null</c> when the asset cannot be loaded.</summary>
-    private static WindowIcon? LoadTrayIcon()
+    /// <summary>The shipping WPF product's multi-size .ico (the file its EXE and windows use).</summary>
+    internal static readonly Uri WindowsProductIconUri = new("avares://BrowserFlip.UI/Assets/browserflip.ico");
+
+    /// <summary>The 64 px PNG used where the platform takes a single bitmap (macOS, Linux).</summary>
+    internal static readonly Uri BitmapProductIconUri = new("avares://BrowserFlip.UI/Assets/trayicon.png");
+
+    /// <summary>
+    /// The icon asset for the status-area item. On Windows it is the WPF product's .ico: the same
+    /// artwork, including the pixel-fitted 16/20/24/32 px designs the WPF product shows there.
+    /// Which entry ends up in the notification area is decided by Avalonia's Win32 icon loader
+    /// (it builds the small/large HICONs from the .ico), not by this code; the WPF product asks
+    /// the shell for SM_CXSMICON at the window's DPI instead. So "looks identical to WPF" is
+    /// confirmed on a real desktop, not here. The 64 px PNG it replaces was downscaled to 16 px -
+    /// a blurred, visibly different icon (WIN-D02). macOS and Linux keep the PNG they were
+    /// accepted with.
+    /// </summary>
+    internal static Uri TrayIconAsset(bool isWindows) => isWindows ? WindowsProductIconUri : BitmapProductIconUri;
+
+    /// <summary>
+    /// Windows only: gives every window (main, settings, floating toolbar, About, dialogs) the WPF
+    /// product's icon, so the title bar, taskbar and Alt+Tab show BrowserFlip rather than
+    /// Avalonia's default logo (WIN-D01). One application-level style instead of a per-window
+    /// setting, so a window added later cannot be missed. Not on macOS, where a window icon would
+    /// replace the Dock icon the .app bundle's .icns provides.
+    /// </summary>
+    private void ApplyWindowsProductIcon()
+    {
+        if (!OperatingSystem.IsWindows() || LoadIcon(WindowsProductIconUri) is not { } icon)
+        {
+            return;
+        }
+
+        Styles.Add(WindowIconStyle(icon));
+    }
+
+    /// <summary>
+    /// The style that gives every <see cref="Window"/>, derived types included, <paramref name="icon"/>.
+    /// <c>Is&lt;Window&gt;</c> matches every subclass whatever its style key, so a window added later
+    /// with its own style key still gets the icon.
+    /// </summary>
+    internal static Style WindowIconStyle(WindowIcon icon) => new(x => x.Is<Window>())
+    {
+        Setters = { new Setter(Window.IconProperty, icon) },
+    };
+
+    /// <summary>The tray icon, or <c>null</c> when the asset cannot be loaded.</summary>
+    private static WindowIcon? LoadTrayIcon() => LoadIcon(TrayIconAsset(OperatingSystem.IsWindows()));
+
+    private static WindowIcon? LoadIcon(Uri asset)
     {
         try
         {
-            using var stream = AssetLoader.Open(new Uri("avares://BrowserFlip.UI/Assets/trayicon.png"));
+            using var stream = AssetLoader.Open(asset);
             return new WindowIcon(stream);
         }
 #pragma warning disable CA1031 // A missing icon must not stop the tray item being created.

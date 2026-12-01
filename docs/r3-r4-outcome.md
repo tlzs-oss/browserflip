@@ -12,7 +12,7 @@ Owner による macOS 実機受入が完了した時点(最終 HEAD `e2b729a`)�
 | --- | --- |
 | `MAC_OWNER_ACCEPTANCE` | **PASS** |
 | `MAC_DEVELOPMENT` | **COMPLETED** |
-| `WINDOWS_PHYSICAL_ACCEPTANCE` | **DEFERRED** |
+| `WINDOWS_PHYSICAL_ACCEPTANCE` | **Owner 確認 28 項目すべて OK(2026-12-01)。追加指摘 WIN-D01〜D03 の修正後確認待ち**(§11) |
 | `FINAL_INTEGRATION` | **PENDING_WINDOWS_ACCEPTANCE_AND_REVIEW** |
 | `RELEASE` | **NOT_AUTHORIZED** |
 
@@ -125,7 +125,7 @@ Owner の証跡分類に従う。**実機で確認していない項目を `END_
 | macOS メニューバー アイコン / メニュー | `END_TO_END_VERIFIED` | Owner 受入 + 実 `NSStatusItem` 読み出し + 実 `NSEvent` クリック |
 | macOS アプリケーション メニュー | `END_TO_END_VERIFIED` | Owner 受入 + `[NSApp mainMenu]` 読み出し + `-[NSMenu performActionForItemAtIndex:]` による起動 |
 | macOS 既定ブラウザー変更 | `NATIVE_RUNTIME_VERIFIED` | 公開 `NSWorkspace` API の呼び出しまで。**OS 同意ダイアログへの応答が必要なため最終回帰は未実施**(§7) |
-| Windows x64 | `CI_RUNTIME_VERIFIED` | windows-latest 上で実ウィンドウ描画と自己診断。**物理実機は未検証**(§7) |
+| Windows x64 | `END_TO_END_VERIFIED`(28 項目) | 2026-12-01 Owner が物理実機(Windows 11 build 26300、225 %)で目視・操作。WIN-D01〜D03 の修正は Owner 再確認待ち(§11) |
 | Linux arm64(X11) | `CI_RUNTIME_VERIFIED` + `DESKTOP_SESSION_VERIFIED` | CI の実 X11 サーバーは最終 HEAD。**実デスクトップ セッション(KDE)の測定は本ラウンド中の先行コミット時点のもので、最終 HEAD で再実行していない** |
 | Linux x64 | **未実施** | 成果物を作成していない |
 | macOS x86-64 | **未実施** | Rosetta 未導入。ABI 分岐は論証のみ(§7) |
@@ -137,14 +137,14 @@ Owner 指示により、以下は**未検証・未完了**として明示的に�
 
 | # | 項目 | 状態 | 備考 |
 | --- | --- | --- | --- |
-| 1 | **Windows 物理実機検証** | `DEFERRED` | CI(windows-latest)では合格。物理実機での目視受入は Windows 側 CC へ引継ぎ。手順は [windows-handover.md](windows-handover.md) |
+| 1 | **Windows 物理実機検証** | **28 項目 OK**。WIN-D01〜D03 の修正後確認待ち | §11 |
 | 2 | **x86-64 実機検証** | 未実施 | 本機に Rosetta が無い。`MacStatusAreaProbe` の `NSRect` 返却 ABI 分岐(arm64 は `objc_msgSend`、x86-64 は `objc_msgSend_stret`)は**実測ではなく論証**。`osx-x64` は宣言済み RID なので実配置構成である |
 | 3 | **MAC-D6 の原因** | **未確定** | Owner が最初に報告した「アイコンをクリックしてもメニューが開かない」は、7 条件すべてで再現しなかった。修正版では Owner 操作でも再現しない。**原因未確定のまま記録する。特定の上流ライブラリの欠陥とも断定しない。** 調査過程で私が失敗した個体(pid 81519)を状態採取前に終了させたため、その個体の状態は永久に確認できない。詳細は [macos-menu-bar.md](macos-menu-bar.md) |
 | 4 | **既定ブラウザー変更・復元の最終回帰確認** | 未実施 | macOS は OS 自身が同意ダイアログを出すため、人の応答が必要。本ラウンドで当該コードは変更していないが、**最終 HEAD での変更・復元の通し確認は行っていない** |
 | 5 | **正式署名・公証** | 未実施 | アドホック署名のみ。[macos-signing.md](macos-signing.md)。**未署名またはアドホック署名の成果物を正式署名済みと報告しない** |
 | 6 | **Linux 正式配布** | 未完了 | `.AppImage` の単一ファイル化は未完了(`appimagetool` の取得が実行ポリシーで拒否された)。サイズ・依存関係・起動可否は測定済み。x64 成果物なし。CJK フォント同梱は既知欠陥として別記([known-defect-font-bundling.md](known-defect-font-bundling.md))。GNOME ネイティブ X11 は `UNSUPPORTED_UPSTREAM` |
 | 7 | macOS 標準メニュー項目の**動作** | 未確認 | `サービス` / `隠す` / `ほかを隠す` / `すべてを表示` は Avalonia の実装をそのまま使用。ラベルとショートカットは読み出し確認済みだが、動作は未確認([macos-menu-bar.md §9.5](macos-menu-bar.md)) |
-| 8 | フッター行の余白 | 未確認 | ボタン行は折り返さないため、実フォント幅が headless 測定を超えると `設定…` が切れる可能性。推測でレイアウトを変えず、Windows 実画面での確認事項として残す |
+| 8 | フッター行の余白 | **解消(Windows)** | Windows 実画面で Owner が 3 言語とも切れていないことを確認(E1)。macOS / Linux の実画面は本項目では再確認していない |
 
 ## 8. R3/R4 で修正した欠陥
 
@@ -229,3 +229,39 @@ Owner 指示により、以下は**未検証・未完了**として明示的に�
 | [r5-candidates.md](r5-candidates.md) | R5 検討候補(本ラウンドで解決した項目は除外済み) |
 | [testing.md](testing.md) | 証跡分類 |
 | [../prototypes/avalonia/README.md](../prototypes/avalonia/README.md) | プロトタイプのビルド・実行・検証手順 |
+
+## 11. Windows 物理実機受入(2026-12-01)
+
+### 11.1 自動検証(Windows CC が物理実機で実行)
+
+| 項目 | 結果 |
+| --- | --- |
+| 環境 | Windows 11 build 26300、x64、表示倍率 225 %(216 DPI)、ライト テーマ。.NET SDK 10.0.404 |
+| `scripts/dev.sh check`(出荷中 WPF + Core) | PASS — 599 / 599(Core 95 + 99、App 405)、書式チェック PASS |
+| プロトタイプ テスト(修正前、`3a39007`) | `net10.0` 300 / 331(31 スキップ)、`net10.0-windows` 333 / 364(31 スキップ)— CI と一致 |
+| 自己診断(修正前、設定隔離) | `RESULT: PASS pass=11 pending=0 skipped=1 unsupported=1` |
+
+### 11.2 Owner による目視・操作(28 項目)
+
+チェックリスト A1〜A5、B1〜B4、C1〜C6、D1〜D4、E1、F1〜F5、G1〜G3 の **28 項目すべて OK**(Owner 回答)。既定ブラウザーの実変更と Vivaldi への復元も Owner が確認した(G1〜G3)。分類は `END_TO_END_VERIFIED`。
+
+ただし Owner は以下を追加指摘し、**製品としての最終受入は完了としていない。**
+
+### 11.3 追加指摘と修正(PR #13 に集約)
+
+| ID | 内容 | 原因 | 修正 |
+| --- | --- | --- | --- |
+| WIN-D01 | アプリケーション アイコンが正式製品と違う(EXE、エクスプローラー、タイトル バー、タスクバー、Alt+Tab、各ウィンドウ) | Desktop プロジェクトに `ApplicationIcon` が無く EXE は既定アイコン。どのウィンドウも `Icon` を設定しておらず Avalonia の既定ロゴ | Windows 向けターゲットに WPF 製品と同じ `assets/icon/browserflip.ico` を `ApplicationIcon` として埋め込み。Windows でのみ、全ウィンドウ(メイン・設定・フローティング ツールバー・About・確認ダイアログ)に同じ .ico をアプリケーション スタイルで適用。EXE 抽出アイコンが WPF v0.3.0 とピクセル一致(SHA-256 一致)を確認 |
+| WIN-D02 | 通知領域アイコンが正式製品と違う | 64 px PNG を通知領域サイズ(16〜40 px)へ縮小していた。WPF は .ico の小サイズ専用デザイン(16 / 20 / 24 / 32 px)を使う | Windows では通知領域にも同じ .ico を渡し、DPI に応じたエントリーを OS 側で選ばせる。macOS / Linux は受入済みの PNG のまま |
+| WIN-D03 | 6 ブラウザーでスクロールしないと全件を操作できない | 1 行約 60 DIP × 6 + ヘッダー/フッターが既定高さ 620 を超過(headless 測定で一覧に 372 px 必要、300 px しかない) | ウィンドウ高さは 620 のまま変えず、行(アイコン 28 px、余白 10,5、行間 4)・ヘッダー/フッターの余白を詰め、設定ファイル行と起動回数行を 1 行に統合、空の状態メッセージは領域を取らない。多数のブラウザーや小さい画面ではこれまでどおりスクロール |
+
+回帰テスト `WindowsAcceptanceDefectTests`(10 件)を追加。WIN-D03 のテストは修正前のレイアウトで 3 言語とも失敗し(一覧に 372 px 必要、300 px しかない)、修正後に合格することを確認済み。修正後のテストは、Windows 実機並みの長さの設定ファイル パスと、表示済みの状態メッセージという厳しい側の条件で測っている。
+
+独立レビュー(作成者の結論を渡さない読み取り専用レビュー)では正しさの欠陥は 0 件。指摘のうち、(1) ウィンドウ アイコン スタイル自体のテストが無い、(2) 一覧の高さのテスト条件が実機より楽、(3) 通知領域アイコンのサイズ選択は Avalonia の Win32 ローダーに依存するのにコメントが「Windows が選ぶ」と書いていた、(4) テスト失敗時にウィンドウが閉じられない、(5) コメント位置、に対応した。**(3) のため、通知領域アイコンが WPF と同一に見えるかは Owner の目視(再確認 R7)で確定する。** 共有 XAML のため WIN-D03 の詰めは macOS / Linux の見た目にも及ぶ(壊れはしないが、Linux CI のフォントで 3 言語のテストが通るかは最終 CI で確認する)。
+
+修正前後の画面比較と通知領域アイコンの DPI 別比較は Windows 実機の証跡フォルダー(`C:\workspace\30_test\browserflip-windows-r3r4\compare\`)に保存。**修正後の Owner 再確認が完了するまで、WIN-D01〜D03 は `PASS` としない。**
+
+### 11.4 受入中に観測した事項(修正範囲外)
+
+- zh-CN 表示中も説明行 `Windows の設定が開きます。確認はそこで行います。` が日本語のまま残る(Owner 受入画面で観測)。言語切替時に再計算されない文字列の可能性。WIN-D01〜D03 の範囲外のため未修正、残存事項とする
+- 2026-12-01 13:20 時点の実機の既定ブラウザーは Google Chrome(`UserChoiceLatest`)。Owner は Vivaldi への復元を確認済みと回答しており、その後に変更された可能性がある。CC は変更していない
